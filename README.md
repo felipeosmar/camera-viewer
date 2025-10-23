@@ -16,7 +16,7 @@ Visualizador completo com suporte a múltiplas câmeras em mosaico.
 - Mantém proporção das imagens (sem distorção)
 
 ### 2. Camera Viewer Single (Câmera Única)
-Versão simplificada para visualização de uma câmera por vez.
+Versão simplificada para visualização de uma câmera por vez com efeitos e controles.
 
 **Características:**
 - Interface limpa e simples
@@ -24,6 +24,8 @@ Versão simplificada para visualização de uma câmera por vez.
 - Navegação fácil entre câmeras (botões ou setas do teclado)
 - Informações detalhadas da câmera atual
 - Mantém proporção das imagens (sem distorção)
+- **Menu de Efeitos**: Escala de cinza, Desfoque, Detecção de bordas, Sépia, Negativo
+- **Menu de Controles**: Ajuste de brilho, contraste, espelhamento horizontal/vertical
 
 ## Requisitos
 
@@ -95,6 +97,8 @@ pip install -r requirements.txt
 2. Use os **botões** ou **setas do teclado** (← →) para navegar
 3. Pressione **R** para atualizar a lista de câmeras
 4. Interface mostra: nome, resolução, FPS e contador de câmeras
+5. Use o **menu Efeitos** para aplicar filtros visuais à imagem
+6. Use o **menu Controles** para ajustar brilho, contraste e espelhamento
 
 ### Execução Manual
 
@@ -131,6 +135,27 @@ deactivate
 4. A transmissão ao vivo começará automaticamente
 
 ## Funcionalidades
+
+### Efeitos e Controles (Camera Viewer Single)
+
+A versão single agora inclui menus para aplicar efeitos visuais e ajustar a imagem em tempo real:
+
+**Menu Efeitos (🎨):**
+- **Nenhum (Original)**: Remove todos os efeitos, mostra imagem original
+- **Escala de Cinza**: Converte a imagem para preto e branco
+- **Desfoque**: Aplica efeito de desfoque gaussiano
+- **Detecção de Bordas**: Detecta e destaca as bordas na imagem
+- **Sépia**: Aplica tom sépia (efeito vintage)
+- **Negativo**: Inverte as cores da imagem
+
+**Menu Controles (⚙️):**
+- **Aumentar/Diminuir Brilho**: Ajusta o brilho em incrementos de ±10
+- **Aumentar/Diminuir Contraste**: Ajusta o contraste em incrementos de ±0.1
+- **Espelhar Horizontal**: Inverte a imagem horizontalmente (efeito espelho)
+- **Espelhar Vertical**: Inverte a imagem verticalmente
+- **Resetar Todos os Controles**: Volta todos os ajustes aos valores padrão
+
+Os efeitos e controles podem ser combinados! Por exemplo, você pode aplicar o efeito sépia e ao mesmo tempo aumentar o brilho e o contraste.
 
 ### Seleção de Câmera
 - Clique em qualquer quadrado vazio para abrir a lista de câmeras

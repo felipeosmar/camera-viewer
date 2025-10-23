@@ -92,6 +92,13 @@ class SingleCameraViewer:
         self.camera = None
         self.running = False
 
+        # Controles de efeitos e ajustes
+        self.current_effect = None  # 'grayscale', 'blur', 'edges', 'sepia', None
+        self.brightness = 0  # -100 a 100
+        self.contrast = 1.0  # 0.5 a 2.0
+        self.flip_horizontal = False
+        self.flip_vertical = False
+
         # Detecta câmeras disponíveis
         self.detect_cameras()
 
@@ -119,6 +126,35 @@ class SingleCameraViewer:
 
     def setup_ui(self):
         """Configura a interface do usuário"""
+        # Barra de menu
+        menubar = tk.Menu(self.root)
+        self.root.config(menu=menubar)
+
+        # Menu de Efeitos
+        effects_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="🎨 Efeitos", menu=effects_menu)
+        effects_menu.add_command(label="✓ Nenhum (Original)", command=lambda: self.set_effect(None))
+        effects_menu.add_separator()
+        effects_menu.add_command(label="  Escala de Cinza", command=lambda: self.set_effect('grayscale'))
+        effects_menu.add_command(label="  Desfoque", command=lambda: self.set_effect('blur'))
+        effects_menu.add_command(label="  Detecção de Bordas", command=lambda: self.set_effect('edges'))
+        effects_menu.add_command(label="  Sépia", command=lambda: self.set_effect('sepia'))
+        effects_menu.add_command(label="  Negativo", command=lambda: self.set_effect('negative'))
+
+        # Menu de Controles
+        controls_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="⚙️ Controles", menu=controls_menu)
+        controls_menu.add_command(label="☀️ Aumentar Brilho (+10)", command=lambda: self.adjust_brightness(10))
+        controls_menu.add_command(label="🌙 Diminuir Brilho (-10)", command=lambda: self.adjust_brightness(-10))
+        controls_menu.add_separator()
+        controls_menu.add_command(label="◐ Aumentar Contraste (+0.1)", command=lambda: self.adjust_contrast(0.1))
+        controls_menu.add_command(label="◑ Diminuir Contraste (-0.1)", command=lambda: self.adjust_contrast(-0.1))
+        controls_menu.add_separator()
+        controls_menu.add_command(label="↔️ Espelhar Horizontal", command=self.toggle_flip_horizontal)
+        controls_menu.add_command(label="↕️ Espelhar Vertical", command=self.toggle_flip_vertical)
+        controls_menu.add_separator()
+        controls_menu.add_command(label="🔄 Resetar Todos os Controles", command=self.reset_controls)
+
         # Frame superior com informações (sempre visível)
         top_frame = tk.Frame(self.root, bg='#2c3e50')
         top_frame.pack(side='top', fill='x')
@@ -249,6 +285,72 @@ class SingleCameraViewer:
         messagebox.showinfo("Atualização",
                           f"Câmeras detectadas: {len(self.available_cameras)}")
 
+    def set_effect(self, effect):
+        """Define o efeito visual aplicado"""
+        self.current_effect = effect
+
+    def adjust_brightness(self, delta):
+        """Ajusta o brilho da imagem"""
+        self.brightness = max(-100, min(100, self.brightness + delta))
+
+    def adjust_contrast(self, delta):
+        """Ajusta o contraste da imagem"""
+        self.contrast = max(0.5, min(2.0, self.contrast + delta))
+
+    def toggle_flip_horizontal(self):
+        """Alterna espelhamento horizontal"""
+        self.flip_horizontal = not self.flip_horizontal
+
+    def toggle_flip_vertical(self):
+        """Alterna espelhamento vertical"""
+        self.flip_vertical = not self.flip_vertical
+
+    def reset_controls(self):
+        """Reseta todos os controles para valores padrão"""
+        self.current_effect = None
+        self.brightness = 0
+        self.contrast = 1.0
+        self.flip_horizontal = False
+        self.flip_vertical = False
+
+    def apply_effects(self, frame):
+        """Aplica efeitos e controles à imagem"""
+        # Aplica brilho
+        if self.brightness != 0:
+            frame = cv2.convertScaleAbs(frame, alpha=1, beta=self.brightness)
+
+        # Aplica contraste
+        if self.contrast != 1.0:
+            frame = cv2.convertScaleAbs(frame, alpha=self.contrast, beta=0)
+
+        # Aplica efeitos visuais
+        if self.current_effect == 'grayscale':
+            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            frame = cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)  # Converte de volta para BGR
+        elif self.current_effect == 'blur':
+            frame = cv2.GaussianBlur(frame, (15, 15), 0)
+        elif self.current_effect == 'edges':
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            edges = cv2.Canny(gray, 50, 150)
+            frame = cv2.cvtColor(edges, cv2.COLOR_GRAY2BGR)
+        elif self.current_effect == 'sepia':
+            # Matriz de transformação sépia
+            kernel = np.array([[0.272, 0.534, 0.131],
+                              [0.349, 0.686, 0.168],
+                              [0.393, 0.769, 0.189]])
+            frame = cv2.transform(frame, kernel)
+            frame = np.clip(frame, 0, 255).astype(np.uint8)
+        elif self.current_effect == 'negative':
+            frame = cv2.bitwise_not(frame)
+
+        # Aplica espelhamento
+        if self.flip_horizontal:
+            frame = cv2.flip(frame, 1)
+        if self.flip_vertical:
+            frame = cv2.flip(frame, 0)
+
+        return frame
+
     def _resize_with_aspect_ratio(self, frame, max_width, max_height):
         """Redimensiona mantendo a proporção (aspect ratio) da imagem"""
         h, w = frame.shape[:2]
@@ -280,6 +382,9 @@ class SingleCameraViewer:
         while self.running and self.camera and self.camera.isOpened():
             ret, frame = self.camera.read()
             if ret:
+                # Aplica efeitos e controles
+                frame = self.apply_effects(frame)
+
                 # Converte para RGB
                 frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
