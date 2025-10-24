@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Camera Viewer
+Comment=Visualizador de Câmeras com Efeitos
+Exec=camera-viewer-single
+Icon=camera-viewer
+Categories=AudioVideo;Video;
+Terminal=false
+StartupNotify=true
