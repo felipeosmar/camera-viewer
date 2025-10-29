@@ -1,0 +1,91 @@
+name: Build and Release AppImage
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-appimage:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgl1-mesa-glx \
+            libglib2.0-0 \
+            libsm6 \
+            libxext6 \
+            libxrender-dev \
+            libgomp1 \
+            wget \
+            fuse \
+            libfuse2
+
+      - name: Create virtual environment
+        run: |
+          python -m venv venv
+          source venv/bin/activate
+          pip install --upgrade pip
+
+      - name: Install Python dependencies
+        run: |
+          source venv/bin/activate
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Generate icon if needed
+        run: |
+          source venv/bin/activate
+          if [ -f "create_icon.py" ]; then
+            python create_icon.py
+          fi
+
+      - name: Build AppImage
+        run: |
+          chmod +x build_appimage.sh
+          ./build_appimage.sh
+
+      - name: Generate version tag
+        id: version
+        run: |
+          echo "tag=v$(date +'%Y.%m.%d-%H%M%S')" >> $GITHUB_OUTPUT
+          echo "date=$(date +'%Y-%m-%d %H:%M:%S')" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Camera Viewer ${{ steps.version.outputs.tag }}
+          body: |
+            ## Camera Viewer AppImage Release
+
+            **Build Date:** ${{ steps.version.outputs.date }}
+            **Commit:** ${{ github.sha }}
+
+            ### Installation
+            1. Download `CameraViewer-x86_64.AppImage`
+            2. Make it executable: `chmod +x CameraViewer-x86_64.AppImage`
+            3. Run: `./CameraViewer-x86_64.AppImage`
+
+            ### Changes
+            ${{ github.event.head_commit.message }}
+          files: |
+            CameraViewer-x86_64.AppImage
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
